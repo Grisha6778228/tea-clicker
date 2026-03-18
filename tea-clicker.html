@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЧАЙ КЛИКЕР</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+
+<!-- =====================================================
+  🔥 FIREBASE — КРОК 1: ВСТАВ СВОЇ ДАНІ НИЖЧЕ
+  Де взяти: Firebase Console → Project Settings → Your apps → SDK setup
+  ===================================================== -->
+<script type="module">
+  import { initializeApp }                       from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set, onValue }      from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ⬇️ ЗАМІНИ ЦЕ СВОЇМИ ДАНИМИ
+  const firebaseConfig = {
+    apiKey:            "ВСТАВ_СЮДИ",
+    authDomain:        "ВСТАВ_СЮДИ",
+    databaseURL:       "ВСТАВ_СЮДИ",   // напр: https://my-project-default-rtdb.firebaseio.com
+    projectId:         "ВСТАВ_СЮДИ",
+    storageBucket:     "ВСТАВ_СЮДИ",
+    messagingSenderId: "ВСТАВ_СЮДИ",
+    appId:             "ВСТАВ_СЮДИ"
+  };
+
+  try {
+    const app = initializeApp(firebaseConfig);
+    const db  = getDatabase(app);
+    window._fbReady = true;
+
+    window.fbSave = (name, total, cps) =>
+      set(ref(db, 'lb/' + name.replace(/[.#$[\]]/g,'_')), {
+        name, total: Math.floor(total), cps: Math.floor(cps), ts: Date.now()
+      });
+
+    window.fbListen = cb =>
+      onValue(ref(db, 'lb'), snap => {
+        const now = Date.now();
+        const players = Object.values(snap.val() || {})
+          .filter(p => now - p.ts < 15 * 60 * 1000)
+          .sort((a,b) => b.total - a.total);
+        cb(players);
+      });
+
+  } catch(e) {
+    console.warn('Firebase не підключено — локальний режим', e);
+  }
+</script>
+
+<style>
+:root {
+  --bg:    #100900;
+  --bg2:   #1c1000;
+  --am:    #e09020;
+  --am2:   #ffcb50;
+  --cr:    #fff5dc;
+  --gr:    #7dc26e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg);font-family:'Nunito',sans-serif;color:var(--cr);
+  min-height:100vh;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse at 15% 65%,rgba(139,69,19,.18) 0%,transparent 55%),
+    radial-gradient(ellipse at 85% 15%,rgba(232,160,32,.07) 0%,transparent 50%);
+}
+
+/* NAME */
+#ns{position:fixed;inset:0;background:rgba(6,3,0,.97);display:flex;align-items:center;justify-content:center;z-index:999}
+.nb{text-align:center;padding:48px 38px;background:var(--bg2);border:2px solid var(--am);border-radius:22px;max-width:410px;width:90%;box-shadow:0 0 70px rgba(232,160,32,.18)}
+.nb h2{font-family:'Unbounded',sans-serif;font-size:1.85rem;color:var(--am2);margin-bottom:10px}
+.nb p{color:rgba(255,245,220,.6);margin-bottom:24px;font-size:.93rem}
+.nb input{
+  width:100%;padding:13px 18px;border-radius:13px;border:2px solid var(--am);
+  background:rgba(232,160,32,.08);color:var(--cr);
+  font-family:'Nunito',sans-serif;font-size:1.1rem;font-weight:700;text-align:center;
+  outline:none;margin-bottom:16px;transition:border-color .2s,box-shadow .2s
+}
+.nb input:focus{border-color:var(--am2);box-shadow:0 0 22px rgba(232,160,32,.28)}
+.nb button{
+  width:100%;padding:15px;border-radius:13px;border:none;
+  background:linear-gradient(135deg,var(--am),var(--am2));
+  color:var(--bg);font-family:'Unbounded',sans-serif;font-size:.95rem;font-weight:900;
+  letter-spacing:.05em;cursor:pointer;text-transform:uppercase;
+  transition:transform .15s,box-shadow .15s
+}
+.nb button:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(232,160,32,.38)}
+.nb button:active{transform:scale(.97)}
+
+/* HEADER */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 26px;gap:10px;flex-wrap:wrap;
+  border-bottom:1px solid rgba(232,160,32,.16);
+  background:rgba(0,0,0,.35);backdrop-filter:blur(10px);
+  position:sticky;top:0;z-index:100
+}
+h1{font-family:'Unbounded',sans-serif;font-size:clamp(1.1rem,3vw,1.9rem);font-weight:900;letter-spacing:.07em;text-transform:uppercase;color:var(--am2);text-shadow:0 0 28px rgba(232,160,32,.4)}
+.hs{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.chip{background:rgba(232,160,32,.09);border:1px solid rgba(232,160,32,.26);border-radius:28px;padding:5px 15px;font-size:.8rem;font-weight:600;color:var(--am2)}
+.chip span{color:var(--cr);font-weight:800}
+
+/* LAYOUT */
+.gw{display:grid;grid-template-columns:1fr 295px;min-height:calc(100vh - 58px)}
+@media(max-width:700px){.gw{grid-template-columns:1fr}.sb{position:static;max-height:none;border-left:none;border-top:1px solid rgba(232,160,32,.12)}}
+
+/* MAIN */
+.ma{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 18px;gap:24px}
+.tc{font-family:'Unbounded',sans-serif;font-size:clamp(1.9rem,5.5vw,3.2rem);font-weight:900;color:var(--am2);text-align:center;line-height:1;text-shadow:0 0 38px rgba(232,160,32,.32)}
+.tc .unit{font-size:.4em;color:rgba(255,245,220,.5);display:block;margin-top:6px;letter-spacing:.2em}
+.cw{position:relative;cursor:pointer;user-select:none;-webkit-user-select:none}
+.cw svg{width:clamp(135px,26vw,205px);height:clamp(135px,26vw,205px);filter:drop-shadow(0 10px 38px rgba(232,160,32,.3));transition:transform .08s;display:block}
+.cw:active svg{transform:scale(.91)}
+.steam{animation:sr 2.3s ease-in-out infinite;opacity:0}
+.steam:nth-child(2){animation-delay:.8s}
+.steam:nth-child(3){animation-delay:1.6s}
+@keyframes sr{0%{transform:translateY(0) scaleX(1);opacity:0}30%{opacity:.5}100%{transform:translateY(-26px) scaleX(1.3);opacity:0}}
+.cl{font-size:.85rem;color:rgba(255,245,220,.44);font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.fp{position:absolute;font-family:'Unbounded',sans-serif;font-weight:900;font-size:1.1rem;color:var(--am2);pointer-events:none;z-index:50;animation:fu 1s ease-out forwards;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+@keyframes fu{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-72px) scale(.6)}}
+
+/* UPGRADES */
+.us{width:100%;max-width:510px}
+.sl{font-family:'Unbounded',sans-serif;font-size:.68rem;letter-spacing:.22em;color:rgba(255,245,220,.32);text-transform:uppercase;margin-bottom:10px}
+.ug{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+.uc{background:rgba(232,160,32,.07);border:1px solid rgba(232,160,32,.2);border-radius:13px;padding:13px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.uc:hover:not(.dis){border-color:var(--am);background:rgba(232,160,32,.15);transform:translateY(-2px);box-shadow:0 6px 18px rgba(232,160,32,.18)}
+.uc.dis{opacity:.36;cursor:not-allowed}
+.ui{font-size:1.7rem;margin-bottom:4px}
+.un{font-weight:800;font-size:.76rem;color:var(--cr);margin-bottom:3px}
+.ud{font-size:.66rem;color:rgba(255,245,220,.45);margin-bottom:7px;line-height:1.3}
+.uq{font-family:'Unbounded',sans-serif;font-size:.66rem;font-weight:900;color:var(--am2)}
+.uo{position:absolute;top:7px;right:9px;font-size:.6rem;color:var(--am);font-weight:800}
+
+/* SIDEBAR */
+.sb{background:rgba(0,0,0,.3);border-left:1px solid rgba(232,160,32,.12);padding:20px 14px;display:flex;flex-direction:column;gap:20px;max-height:calc(100vh - 58px);overflow-y:auto;position:sticky;top:58px}
+.stl{font-family:'Unbounded',sans-serif;font-size:.66rem;letter-spacing:.2em;color:rgba(255,245,220,.3);text-transform:uppercase;margin-bottom:5px}
+.sync{font-size:.7rem;color:var(--gr);font-weight:700;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--gr);animation:pd 2s ease-in-out infinite}
+@keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.6)}}
+.lb{list-style:none;display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:11px;background:rgba(232,160,32,.05);border:1px solid transparent;transition:all .3s}
+.li.me{border-color:rgba(232,160,32,.38);background:rgba(232,160,32,.11)}
+.lr{font-family:'Unbounded',sans-serif;font-size:.66rem;font-weight:900;color:rgba(255,245,220,.26);min-width:18px}
+.lr.g{color:#ffd700}.lr.s{color:#c0c0c0}.lr.b{color:#cd7f32}
+.ln{flex:1;font-weight:700;font-size:.81rem;color:var(--cr);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lsc{font-family:'Unbounded',sans-serif;font-size:.65rem;font-weight:900;color:var(--am);white-space:nowrap}
+.le{font-size:.78rem;color:rgba(255,245,220,.26);text-align:center;padding:18px 0}
+.al{display:flex;flex-direction:column;gap:5px}
+.ai{display:flex;align-items:center;gap:8px;padding:7px 11px;border-radius:9px;background:rgba(255,255,255,.04);font-size:.74rem;font-weight:700;color:rgba(255,245,220,.4)}
+.ai.ok{background:rgba(125,194,110,.1);border:1px solid rgba(125,194,110,.28);color:var(--gr)}
+.aico{font-size:1.1rem}
+
+/* TOAST */
+#toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:var(--am);color:var(--bg);padding:10px 26px;border-radius:100px;font-family:'Unbounded',sans-serif;font-size:.76rem;font-weight:900;letter-spacing:.05em;z-index:500;opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1),opacity .3s;white-space:nowrap;box-shadow:0 8px 28px rgba(0,0,0,.38)}
+#toast.on{transform:translateX(-50%) translateY(0);opacity:1}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:rgba(232,160,32,.2);border-radius:2px}
+</style>
+</head>
+<body>
+
+<div id="ns">
+  <div class="nb">
+    <div style="font-size:3rem;margin-bottom:12px">🍵</div>
+    <h2>ЧАЙ КЛИКЕР</h2>
+    <p>Збирай чай і обганяй друзів у лідерборді!</p>
+    <input id="ni" type="text" maxlength="20" placeholder="Твоє ім'я..." autocomplete="off"/>
+    <button onclick="start()">ПОЧАТИ ГРУ</button>
+  </div>
+</div>
+
+<header>
+  <h1>🍵 ЧАЙ КЛИКЕР</h1>
+  <div class="hs">
+    <div class="chip">Всього: <span id="tTotal">0</span> ☕</div>
+    <div class="chip">CPS: <span id="tCps">0</span></div>
+    <div class="chip" id="tName">—</div>
+  </div>
+</header>
+
+<div class="gw">
+  <div class="ma">
+    <div class="tc"><span id="tTea">0</span><span class="unit">чашок чаю</span></div>
+
+    <div class="cw" id="cup">
+      <svg viewBox="0 0 220 220" xmlns="http://www.w3.org/2000/svg">
+        <g transform="translate(88,26)">
+          <path class="steam" d="M0,22 Q6,11 0,0"   stroke="#a8d898" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path class="steam" d="M13,24 Q19,12 13,0" stroke="#a8d898" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+          <path class="steam" d="M26,22 Q32,11 26,0" stroke="#a8d898" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </g>
+        <ellipse cx="110" cy="190" rx="72" ry="14" fill="#5c3010"/>
+        <ellipse cx="110" cy="186" rx="72" ry="14" fill="#7a4520"/>
+        <path d="M55 100 Q52 170 75 182 L145 182 Q168 170 165 100 Z" fill="#c97830"/>
+        <path d="M62 105 Q60 155 78 170" stroke="rgba(255,255,255,.11)" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <clipPath id="cc"><path d="M55 100 Q52 170 75 182 L145 182 Q168 170 165 100 Z"/></clipPath>
+        <rect x="50" y="126" width="120" height="68" fill="#a05800" clip-path="url(#cc)"/>
+        <ellipse cx="110" cy="126" rx="52" ry="8" fill="#bf7010" clip-path="url(#cc)"/>
+        <ellipse cx="110" cy="100" rx="55" ry="11" fill="#d98040"/>
+        <path d="M164 120 Q202 120 202 145 Q202 170 164 165" stroke="#c97830" stroke-width="12" fill="none" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="cl">+<span id="tCP">1</span> за клік · <span id="tCL">0</span> ч/сек</div>
+
+    <div class="us">
+      <div class="sl">Апгрейди</div>
+      <div class="ug" id="ugrid"></div>
+    </div>
+  </div>
+
+  <div class="sb">
+    <div>
+      <div class="stl">Мультиплеєр</div>
+      <div class="sync"><div class="dot"></div><span id="sst">Підключення...</span></div>
+    </div>
+    <div>
+      <div class="stl">Лідерборд 🏆</div>
+      <ul class="lb" id="lboard"><li class="le">Завантаження...</li></ul>
+    </div>
+    <div>
+      <div class="stl">Досягнення</div>
+      <div class="al" id="alist"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── STATE ──────────────────────────────────────
+let NAME='', tea=0, total=0, cps=0, cp=1;
+
+const UGS=[
+  {id:'kettle', ico:'🫖', nm:'Чайник',       ds:'Авто +1 ч/с',          cost:50,    c:1,   owned:0},
+  {id:'leaves', ico:'🌿', nm:'Хороший чай',  ds:'Клік +1',              cost:80,    k:1,   owned:0},
+  {id:'shop',   ico:'🏪', nm:'Крамниця',      ds:'Авто +5 ч/с',          cost:220,   c:5,   owned:0},
+  {id:'farm',   ico:'🌾', nm:'Плантація',     ds:'Авто +15 ч/с',         cost:550,   c:15,  owned:0},
+  {id:'golden', ico:'✨', nm:'Золотий чай',   ds:'Клік ×2',              cost:900,   km:2,  owned:0},
+  {id:'robot',  ico:'🤖', nm:'Чайний робот', ds:'Авто +50 ч/с',         cost:2200,  c:50,  owned:0},
+  {id:'fact',   ico:'🏭', nm:'Фабрика',       ds:'Авто +200 ч/с',        cost:8500,  c:200, owned:0},
+  {id:'dragon', ico:'🐉', nm:'Дракон',        ds:'Клік +50 · Авто +500', cost:28000, c:500, k:50, owned:0},
+];
+
+const ACHS=[
+  {id:'f1',   ico:'🎉', nm:'Перша чашка',   r:s=>s.t>=1},
+  {id:'c100', ico:'💯', nm:'100 чашок',     r:s=>s.t>=100},
+  {id:'c1k',  ico:'🏅', nm:'1 000 чашок',  r:s=>s.t>=1000},
+  {id:'c10k', ico:'🥇', nm:'10 000 чашок', r:s=>s.t>=10000},
+  {id:'c100k',ico:'👑', nm:'100 000 чашок',r:s=>s.t>=100000},
+  {id:'ug3',  ico:'⚙️', nm:'3 апгрейди',   r:s=>s.u>=3},
+  {id:'ps100',ico:'⏱️', nm:'100 ч/с',      r:s=>s.cps>=100},
+];
+let ach=[];
+
+// ── START ──────────────────────────────────────
+function start(){
+  const n=document.getElementById('ni').value.trim();
+  if(!n){document.getElementById('ni').focus();return;}
+  NAME=n;
+  document.getElementById('ns').style.display='none';
+  document.getElementById('tName').textContent='👤 '+NAME;
+  loadLocal(); recalc(); renderUg(); renderAch(); startLoops();
+
+  if(window._fbReady){
+    window.fbListen(renderLb);
+    document.getElementById('sst').textContent='Firebase — реальний час ✓';
+  } else {
+    document.getElementById('sst').textContent='⚠️ Firebase не налаштовано';
+    document.getElementById('sst').style.color='rgba(255,200,60,.7)';
+    document.querySelector('.dot').style.background='rgba(255,200,60,.7)';
+  }
+}
+document.getElementById('ni').addEventListener('keydown',e=>{if(e.key==='Enter')start();});
+
+// ── SAVE/LOAD ──────────────────────────────────
+function saveLocal(){
+  try{
+    localStorage.setItem('tc_'+NAME,JSON.stringify({
+      tea,total,ach,
+      ugs:UGS.map(u=>({id:u.id,owned:u.owned}))
+    }));
+  }catch(e){}
+}
+function loadLocal(){
+  try{
+    const d=JSON.parse(localStorage.getItem('tc_'+NAME)||'null');
+    if(!d)return;
+    tea=d.tea||0; total=d.total||0; ach=d.ach||[];
+    (d.ugs||[]).forEach(s=>{const u=UGS.find(x=>x.id===s.id);if(u)u.owned=s.owned;});
+  }catch(e){}
+}
+function recalc(){
+  cps=0;cp=1;let m=1;
+  UGS.forEach(u=>{
+    if(!u.owned)return;
+    if(u.c)  cps+=u.c*u.owned;
+    if(u.k)  cp +=u.k*u.owned;
+    if(u.km) m  *=Math.pow(u.km,u.owned);
+  });
+  cp=Math.round(cp*m);ui();
+}
+
+// ── CLICK ──────────────────────────────────────
+document.getElementById('cup').addEventListener('click',function(e){
+  tea+=cp; total+=cp; ui();
+  const el=document.createElement('div');
+  el.className='fp'; el.textContent='+'+fmt(cp);
+  const r=this.getBoundingClientRect();
+  el.style.left=(e.clientX-r.left-18)+'px';
+  el.style.top =(e.clientY-r.top -18)+'px';
+  this.appendChild(el);
+  setTimeout(()=>el.remove(),1000);
+  chkAch();
+});
+
+// ── UPGRADES ──────────────────────────────────
+function renderUg(){
+  const g=document.getElementById('ugrid'); g.innerHTML='';
+  UGS.forEach(u=>{
+    const cost=Math.floor(u.cost*Math.pow(1.15,u.owned));
+    const d=document.createElement('div');
+    d.className='uc'+(tea>=cost?'':' dis');
+    d.innerHTML=`<div class="ui">${u.ico}</div><div class="un">${u.nm}</div><div class="ud">${u.ds}</div><div class="uq">☕ ${fmt(cost)}</div>${u.owned?`<div class="uo">×${u.owned}</div>`:''}`;
+    d.addEventListener('click',()=>{
+      if(tea<cost){toast('Недостатньо чаю! ☕');return;}
+      tea-=cost;u.owned++;recalc();renderUg();chkAch();toast(u.ico+' '+u.nm+' куплено!');saveLocal();
+    });
+    g.appendChild(d);
+  });
+}
+
+// ── ACHIEVEMENTS ───────────────────────────────
+function renderAch(){
+  const el=document.getElementById('alist'); el.innerHTML='';
+  ACHS.forEach(a=>{
+    const ok=ach.includes(a.id);
+    const d=document.createElement('div');
+    d.className='ai'+(ok?' ok':'');
+    d.innerHTML=`<span class="aico">${ok?a.ico:'🔒'}</span><span>${a.nm}</span>`;
+    el.appendChild(d);
+  });
+}
+function chkAch(){
+  const s={t:total,cps,u:UGS.reduce((a,u)=>a+u.owned,0)};
+  let ch=false;
+  ACHS.forEach(a=>{if(!ach.includes(a.id)&&a.r(s)){ach.push(a.id);toast('🏆 '+a.nm);ch=true;}});
+  if(ch)renderAch();
+}
+
+// ── LEADERBOARD ────────────────────────────────
+function renderLb(players){
+  const lb=document.getElementById('lboard');
+  if(!players.length){lb.innerHTML='<li class="le">Ще ніхто не грає</li>';return;}
+  const rk=['g','s','b'];
+  lb.innerHTML='';
+  players.slice(0,15).forEach((p,i)=>{
+    const li=document.createElement('li');
+    li.className='li'+(p.name===NAME?' me':'');
+    li.innerHTML=`<span class="lr ${rk[i]||''}">${i+1}</span><span class="ln">${esc(p.name)}${p.name===NAME?' 👤':''}</span><span class="lsc">${fmt(p.total)} ☕</span>`;
+    lb.appendChild(li);
+  });
+  document.getElementById('sst').textContent='Онлайн: '+players.length+' гравець';
+}
+
+// ── LOOPS ──────────────────────────────────────
+function startLoops(){
+  setInterval(()=>{if(cps>0){const g=cps/10;tea+=g;total+=g;ui();}},100);
+  setInterval(()=>{renderUg();chkAch();},1500);
+  setInterval(()=>{
+    saveLocal();
+    if(window._fbReady&&NAME) window.fbSave(NAME,total,cps);
+  },4000);
+}
+
+// ── UI ─────────────────────────────────────────
+function ui(){
+  document.getElementById('tTea').textContent   =fmt(Math.floor(tea));
+  document.getElementById('tTotal').textContent =fmt(Math.floor(total));
+  document.getElementById('tCps').textContent   =fmt(Math.floor(cps));
+  document.getElementById('tCL').textContent    =fmt(Math.floor(cps));
+  document.getElementById('tCP').textContent    =fmt(cp);
+}
+function fmt(n){
+  if(n>=1e12)return(n/1e12).toFixed(1)+'Т';
+  if(n>=1e9) return(n/1e9).toFixed(1)+'Б';
+  if(n>=1e6) return(n/1e6).toFixed(1)+'М';
+  if(n>=1e3) return(n/1e3).toFixed(1)+'К';
+  return Math.floor(n).toString();
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+let _tt;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('on');
+  clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('on'),2200);
+}
+</script>
+</body>
+</html>
